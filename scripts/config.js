@@ -8,7 +8,8 @@ export default {
     border: {
         radius: 10000,
         center: { x: 0, z: 0 },
-        damageMultiplier: 0.5, // 1ブロック離れるごとの追加ダメージ
+        damage: 1, // 範囲外にいる間の毎秒のダメージ
+        approachSeconds: 10, // このままの速さで何秒以内に範囲外へ出るなら予告するか
         visualDistance: 32,
         renderRange: 7,
         warningSeconds: 15, // 範囲外に出てから死ぬまでの秒数
