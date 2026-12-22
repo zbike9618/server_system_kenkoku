@@ -1,19 +1,23 @@
 import * as ui from "@minecraft/server-ui";
-import { system, world } from "@minecraft/server";
+import { GameMode, system, world } from "@minecraft/server";
 import { default as config } from "../config.js";
+
+// player.id → 1秒前の中心からの距離（近づく速さを出すため）
+let lastDistances = new Map();
 
 // --- 警告とダメージ処理 ---
 system.runInterval(() => {
     const players = world.getAllPlayers();
     const radius = config.border.radius;
     const center = config.border.center;
-    const damageMultiplier = config.border.damageMultiplier || 0.5;
     const warningSeconds = config.border.warningSeconds || 10;
     const enabledDimensions = config.border.enabledDimensions || ["minecraft:overworld"];
+    const previousDistances = lastDistances;
+    lastDistances = new Map();
 
     for (const player of players) {
         if (!enabledDimensions.includes(player.dimension.id)) continue;
-        if (player.getGameMode() === "creative" || player.getGameMode() === "spectator") {
+        if (player.getGameMode() === GameMode.Creative || player.getGameMode() === GameMode.Spectator) {
             player.setDynamicProperty("borderWarningTime", 0);
             continue;
         }
@@ -22,10 +26,11 @@ system.runInterval(() => {
         const dx = Math.abs(location.x - center.x);
         const dz = Math.abs(location.z - center.z);
         const distance = Math.max(dx, dz);
+        const speed = distance - (previousDistances.get(player.id) ?? distance); // 外へ向かう速さ（ブロック/秒）
+        lastDistances.set(player.id, distance);
 
         if (distance > radius) {
             const diff = distance - radius;
-            const damage = Math.ceil(diff * damageMultiplier);
 
             // 経過時間を計測
             let currentWarningTime = (player.getDynamicProperty("borderWarningTime") || 0) + 1;
@@ -44,7 +49,7 @@ system.runInterval(() => {
                 player.kill();
                 player.setDynamicProperty("borderWarningTime", 0); // リセット
             } else {
-                player.applyDamage(damage, { cause: "void" });
+                player.applyDamage(config.border.damage, { cause: "void" });
             }
         } else {
             // エリア内に戻ったらリセット
@@ -53,6 +58,18 @@ system.runInterval(() => {
                 player.onScreenDisplay.setTitle("");
                 player.onScreenDisplay.updateSubtitle("");
                 player.sendMessage("§a安全なエリアに戻りました");
+            }
+
+            // 飛行などで速く近づいているときの予告。歩きと、テレポートの移動量は除く
+            const remaining = radius - distance;
+            if (speed >= 10 && speed <= 100 && remaining < speed * config.border.approachSeconds) {
+                player.onScreenDisplay.setTitle("§eワールドボーダー接近！", {
+                    fadeInDuration: 0,
+                    stayDuration: 30,
+                    fadeOutDuration: 10,
+                    subtitle: `§eあと${Math.round(remaining)}ブロック 引き返してください`
+                });
+                player.playSound("note.pling");
             }
         }
     }
