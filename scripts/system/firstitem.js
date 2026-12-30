@@ -19,7 +19,9 @@ world.afterEvents.playerSpawn.subscribe(ev => {
             }
             player.sendMessage("§a建国鯖への参加ありがとうございます。\nこの鯖はオリジナルの建国アドオン(CountryWars)を使用しています。");
             player.sendMessage("§aサーバー初参加ボーナスを受け取りました！");
-            world.sendMessage(`§a§l${player.name}§rがサーバーに初参加しました！\n皆さん挨拶しましょう！`);
+            const message = `§a§l${player.name}§rがサーバーに初参加しました！\n皆さん挨拶しましょう！`;
+            world.sendMessage(message);
+            system.sendScriptEvent("cw:relay", message); // CountryWars_BP が受け取って Discord にも同じ文を流す
 
             // フラグを立てる
             player.setDynamicProperty("hasReceivedFirstItems", true);
