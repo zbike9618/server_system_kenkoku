@@ -45,7 +45,9 @@ system.runInterval(() => {
 
             // タイムアウトでキル
             if (remainingTime <= 0) {
-                world.sendMessage(`§c${player.name} はエリア外で力尽きた...(タイムアウト)`);
+                const message = `§c${player.name} はエリア外で力尽きた...(タイムアウト)`;
+                world.sendMessage(message);
+                system.sendScriptEvent("cw:relay", message); // CountryWars_BP が受け取って Discord にも同じ文を流す
                 player.kill();
                 player.setDynamicProperty("borderWarningTime", 0); // リセット
             } else {
